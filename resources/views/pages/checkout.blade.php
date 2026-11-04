@@ -620,7 +620,14 @@
         text-align: right;
         margin-bottom: 0.9rem;
     }
-
+    .co-tax-block {
+        background: #faf8f5;
+        border: 1px solid #ede7dd;
+        border-radius: 8px;
+        padding: 9px 12px;
+        margin: 8px 0;
+        transition: all 0.2s ease;
+    }
     /* Trust Footer */
     .co-trust {
         display: grid;
@@ -909,16 +916,23 @@
                         <span>Insured Delivery</span>
                         <span class="badge-free"><i class="ph-fill ph-check-circle"></i> COMPLIMENTARY</span>
                     </div>
+                    <!-- STATUTORY TAX / GST (3% FIXED) -->
+                    @php
+                        $defaultTaxPercent = (float)($theme['tax_percent'] ?? 3.0);
+                        $taxLabel = !empty($theme['tax_label']) ? $theme['tax_label'] : 'GST';
+                    @endphp
+
                     <div class="co-total-row">
-                        <span>Estimated GST (3%)</span>
-                        <span id="co-tax">&#8377;0</span>
+                        <span id="co-tax-title">{{ $taxLabel }} (<span id="co-tax-rate-display">{{ $defaultTaxPercent }}</span>%)</span>
+                        <span id="co-tax" style="font-weight:600; color:#1a1814;">&#8377;0</span>
                     </div>
+
                     <div class="co-total-row grand">
                         <span>Total Payable</span>
                         <span class="co-grand-amount" id="co-total">&#8377;0</span>
                     </div>
                     <div class="co-tax-notice" id="co-tax-notice">
-                        Includes 3% GST &amp; full transit insurance
+                        Includes GST &amp; full transit insurance
                     </div>
                 </div>
 
@@ -951,7 +965,38 @@
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
 <script>
+    const defaultTaxPercent = {{ $defaultTaxPercent }};
+    const taxLabelName = "{{ addslashes($taxLabel) }}";
+    const currentTaxPercent = defaultTaxPercent;
+    let currentSubtotal = 0;
+    let currentTaxAmount = 0;
+    let currentGrandTotal = 0;
+
     function fmt(n) { return '&#8377;' + Math.round(n).toLocaleString("en-IN"); }
+
+    function recalculateTotals() {
+        currentTaxAmount = Math.round(currentSubtotal * (currentTaxPercent / 100));
+        currentGrandTotal = Math.max(0, currentSubtotal + currentTaxAmount);
+
+        const subtotalEl = document.getElementById("co-subtotal");
+        const taxEl = document.getElementById("co-tax");
+        const totalEl = document.getElementById("co-total");
+        const rateDisplayEl = document.getElementById("co-tax-rate-display");
+        const taxNoticeEl = document.getElementById("co-tax-notice");
+
+        if (subtotalEl) subtotalEl.innerHTML = fmt(currentSubtotal);
+        if (taxEl) taxEl.innerHTML = fmt(currentTaxAmount);
+        if (totalEl) totalEl.innerHTML = fmt(currentGrandTotal);
+        if (rateDisplayEl) rateDisplayEl.textContent = currentTaxPercent;
+
+        if (taxNoticeEl) {
+            if (currentTaxAmount > 0) {
+                taxNoticeEl.innerHTML = `Includes ${fmt(currentTaxAmount)} (${currentTaxPercent}% ${taxLabelName}) &amp; full transit insurance`;
+            } else {
+                taxNoticeEl.innerHTML = `Tax exempt (0% ${taxLabelName}) &amp; full transit insurance`;
+            }
+        }
+    }
 
     function selectPayment(type) {
         document.querySelectorAll('.co-pay-opt').forEach(el => el.classList.remove('selected'));
@@ -1051,15 +1096,8 @@
             }
         }
 
-        const tax = Math.round(total * 0.03);
-        const grandTotal = total + tax;
-        document.getElementById("co-subtotal").innerHTML = fmt(total);
-        document.getElementById("co-tax").innerHTML = fmt(tax);
-        document.getElementById("co-total").innerHTML = fmt(grandTotal);
-        const taxNote = document.getElementById("co-tax-notice");
-        if (taxNote) {
-            taxNote.innerHTML = `Includes ${fmt(tax)} in taxes &amp; full transit insurance`;
-        }
+        currentSubtotal = total;
+        recalculateTotals();
     }
 
     async function revalidateCheckoutItems() {
@@ -1163,6 +1201,11 @@
             state: document.getElementById("co-state").value.trim(),
             pincode: document.getElementById("co-pin").value.trim(),
             payment_method: paymentMethod,
+            tax_percent: currentTaxPercent,
+            tax_amount: currentTaxAmount,
+            shipping_charges: 0,
+            discount_amount: 0,
+            grand_total: currentGrandTotal,
             items: cart.map(item => ({
                 product_id: item.id || item.product_id,
                 name: item.name,

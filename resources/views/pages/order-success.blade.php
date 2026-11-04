@@ -130,6 +130,18 @@
                 @endforeach
             </div>
 
+            @if(isset($orderDetails['subtotal']))
+                <div class="total-row" style="font-size:0.9rem; font-weight:400; color:#666; border-top:none; padding-top:0.4rem;">
+                    <span>Bag Subtotal</span>
+                    <span>&#8377;{{ number_format($orderDetails['subtotal'], 2) }}</span>
+                </div>
+            @endif
+            @if(isset($orderDetails['tax_amount']))
+                <div class="total-row" style="font-size:0.9rem; font-weight:400; color:#666; border-top:none; padding-top:0.2rem;">
+                    <span>GST ({{ $orderDetails['tax_percent'] ?? 3 }}%)</span>
+                    <span>&#8377;{{ number_format($orderDetails['tax_amount'], 2) }}</span>
+                </div>
+            @endif
             <div class="total-row">
                 <span>Grand Total</span>
                 <span>&#8377;{{ number_format($orderDetails['grand_total'], 2) }}</span>
@@ -226,6 +238,16 @@
                     <div style="margin-bottom: 1.5rem;">
                         ${itemsHtml}
                     </div>
+                    ${order.subtotal ? `
+                    <div class="total-row" style="font-size:0.9rem; font-weight:400; color:#666; border-top:none; padding-top:0.4rem;">
+                        <span>Bag Subtotal</span>
+                        <span>${fmt(order.subtotal)}</span>
+                    </div>` : ''}
+                    ${typeof order.tax_amount !== 'undefined' ? `
+                    <div class="total-row" style="font-size:0.9rem; font-weight:400; color:#666; border-top:none; padding-top:0.2rem;">
+                        <span>GST (${order.tax_percent ?? 3}%)</span>
+                        <span>${fmt(order.tax_amount)}</span>
+                    </div>` : ''}
                     <div class="total-row">
                         <span>Grand Total</span>
                         <span>${fmt(order.grand_total || 0)}</span>
