@@ -535,14 +535,23 @@ class CmsApiService
     /**
      * Get Customer Profile from Jewellerysoft ERP.
      */
-    public static function customerProfile(string $token): array
+    public static function customerProfile(?string $token = null, ?string $phone = null, $customerId = null): array
     {
         try {
             $apiUrl = rtrim(config('cms.api_url', 'http://Jewellerysoft.test/api/v1/cms'), '/');
             $storeId = config('cms.store_id', 2);
             $url = $apiUrl . '/' . $storeId . '/customer/profile';
 
-            $response = Http::timeout(6)->withToken($token)->get($url);
+            $params = [];
+            if ($phone) $params['phone'] = $phone;
+            if ($customerId) $params['customer_id'] = $customerId;
+
+            $req = Http::timeout(6);
+            if ($token) {
+                $req = $req->withToken($token);
+            }
+
+            $response = $req->get($url, $params);
             $json = $response->json();
 
             if ($response->successful() && ($json['success'] ?? false)) {
@@ -628,6 +637,19 @@ class CmsApiService
                 return $res;
             }
         }
+
+        // Fallback: If not found directly and $idOrSlug is a slug or code, search active products list
+        if (!is_numeric($idOrSlug)) {
+            $allProducts = self::getProducts();
+            foreach ($allProducts as $p) {
+                if (($p['slug'] ?? '') === $idOrSlug || ($p['code'] ?? '') === $idOrSlug || (string)($p['id'] ?? '') === (string)$idOrSlug) {
+                    if (!empty($p['id']) && is_numeric($p['id'])) {
+                        return self::getProduct($p['id']);
+                    }
+                }
+            }
+        }
+
         return null;
     }
 
@@ -748,6 +770,135 @@ class CmsApiService
             return $response->json() ?? ['success' => false];
         } catch (\Throwable $e) {
             return ['success' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Create Razorpay Gateway Order via ERP.
+     */
+    public static function createRazorpayOrder(array $data, ?string $token = null): array
+    {
+        try {
+            $apiUrl = rtrim(config('cms.api_url', 'http://Jewellerysoft.test/api/v1/cms'), '/');
+            $storeId = config('cms.store_id', 2);
+            $url = $apiUrl . '/' . $storeId . '/razorpay/create-order';
+
+            $http = Http::timeout(12);
+            if ($token) $http = $http->withToken($token);
+
+            $response = $http->post($url, $data);
+            return $response->json() ?? ['success' => false, 'message' => 'Invalid gateway response'];
+        } catch (\Throwable $e) {
+            return ['success' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Verify Razorpay Payment Signature and finalize order in ERP.
+     */
+    public static function verifyRazorpayPayment(array $data, ?string $token = null): array
+    {
+        try {
+            $apiUrl = rtrim(config('cms.api_url', 'http://Jewellerysoft.test/api/v1/cms'), '/');
+            $storeId = config('cms.store_id', 2);
+            $url = $apiUrl . '/' . $storeId . '/razorpay/verify-payment';
+
+            $http = Http::timeout(15);
+            if ($token) $http = $http->withToken($token);
+
+            $response = $http->post($url, $data);
+            return $response->json() ?? ['success' => false, 'message' => 'Invalid payment verification response'];
+        } catch (\Throwable $e) {
+            return ['success' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Direct Checkout (COD or offline orders).
+     */
+    public static function placeDirectOrder(array $data, ?string $token = null): array
+    {
+        try {
+            $apiUrl = rtrim(config('cms.api_url', 'http://Jewellerysoft.test/api/v1/cms'), '/');
+            $storeId = config('cms.store_id', 2);
+            $url = $apiUrl . '/' . $storeId . '/checkout';
+
+            $http = Http::timeout(12);
+            if ($token) $http = $http->withToken($token);
+
+            $response = $http->post($url, $data);
+            return $response->json() ?? ['success' => false, 'message' => 'Order placement failed'];
+        } catch (\Throwable $e) {
+            return ['success' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Get Order Details by Order Number from ERP.
+     */
+    public static function getOrderDetails(string $orderNo, ?string $token = null): ?array
+    {
+        try {
+            $apiUrl = rtrim(config('cms.api_url', 'http://Jewellerysoft.test/api/v1/cms'), '/');
+            $storeId = config('cms.store_id', 2);
+            $url = $apiUrl . '/' . $storeId . '/orders/' . urlencode($orderNo) . '?_t=' . time();
+
+            $http = Http::timeout(8);
+            if ($token) $http = $http->withToken($token);
+
+            $response = $http->get($url);
+            if ($response->successful()) {
+                return $response->json()['data'] ?? null;
+            }
+        } catch (\Throwable $e) {
+            Log::error('Get Order Details Error: ' . $e->getMessage());
+        }
+
+        return null;
+    }
+
+    /**
+     * Fetch Orders for currently authenticated customer.
+     */
+    public static function getCustomerOrders(?string $token = null, array $params = []): array
+    {
+        try {
+            $apiUrl = rtrim(config('cms.api_url', 'http://Jewellerysoft.test/api/v1/cms'), '/');
+            $storeId = config('cms.store_id', 2);
+            $url = $apiUrl . '/' . $storeId . '/customer/orders';
+
+            $http = Http::timeout(8);
+            if ($token) $http = $http->withToken($token);
+
+            $response = $http->get($url, $params);
+            if ($response->successful()) {
+                return $response->json()['orders'] ?? [];
+            }
+        } catch (\Throwable $e) {
+            Log::error('Get Customer Orders Error: ' . $e->getMessage());
+        }
+
+        return [];
+    }
+
+    /**
+     * Cancel an existing order.
+     */
+    public static function cancelOrder(string $orderNo, string $reason = '', ?string $token = null, array $params = []): array
+    {
+        try {
+            $apiUrl = rtrim(config('cms.api_url', 'http://Jewellerysoft.test/api/v1/cms'), '/');
+            $storeId = config('cms.store_id', 2);
+            $url = $apiUrl . '/' . $storeId . '/customer/orders/' . urlencode($orderNo) . '/cancel';
+
+            $http = Http::timeout(10);
+            if ($token) $http = $http->withToken($token);
+
+            $payload = array_merge(['reason' => $reason], $params);
+            $response = $http->post($url, $payload);
+            return $response->json() ?? ['success' => false, 'message' => 'Cancellation request failed'];
+        } catch (\Throwable $e) {
+            return ['success' => false, 'message' => $e->getMessage()];
         }
     }
 }

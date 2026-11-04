@@ -332,7 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const hasSecondary = (product.images && product.images.length > 1);
             const secondarySrc = hasSecondary ? (product.images[1].startsWith('/') || product.images[1].startsWith('http') ? product.images[1] : '/' + product.images[1]) : '';
 
-            const productLink = product.slug ? `/product/${product.slug}` : `/product-details?id=${product.id}`;
+            const productLink = `/product-details?id=${product.id}`;
 
             const isLiked = (typeof wishlist !== 'undefined' && Array.isArray(wishlist)) ? wishlist.includes(parseInt(product.id, 10)) : false;
             const heartIcon = isLiked ? '<i class="ph-fill ph-heart" style="color: #e74c3c;"></i>' : '<i class="ph ph-heart"></i>';

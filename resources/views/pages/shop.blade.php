@@ -12,22 +12,22 @@
     </div>
 
     <!-- Header -->
-    <div style="text-align: center; margin-bottom: 3rem; margin-top: 1rem;">
-        <h1 id="shop-page-title" style="font-family: var(--font-secondary); font-size: 3rem; margin-bottom: 1rem; text-transform: uppercase;">
+    <div style="text-align: center; margin-bottom: 2rem; margin-top: 1rem;">
+        <h1 id="shop-page-title" style="font-family: var(--font-secondary); font-size: 1.85rem; margin-bottom: 0.6rem; text-transform: uppercase; letter-spacing: 0.05em;">
             @if(!empty($search))
                 Search: "{{ $search }}"
             @else
                 Shop Jewellery
             @endif
         </h1>
-        <p id="shop-page-subtitle" style="color: var(--text-secondary); font-size: 1.1rem; max-width: 600px; margin: 0 auto;">
+        <p id="shop-page-subtitle" style="color: var(--text-secondary); font-size: 1rem; max-width: 600px; margin: 0 auto;">
             @if(!empty($search))
                 Showing matching jewellery designs from our collection.
             @else
                 Discover our exquisite collections crafted for timeless elegance.
             @endif
         </p>
-        <div style="margin-top: 1rem; color: var(--text-secondary); font-size: 0.9rem;"><span id="product-count">0</span> Products</div>
+        <div style="margin-top: 0.75rem; color: var(--text-secondary); font-size: 0.85rem;"><span id="product-count">0</span> Products</div>
     </div>
 
     <!-- Horizontal Filter Bar -->
@@ -161,6 +161,6 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/js/products_v4.js') }}?v=17"></script>
-<script src="{{ asset('assets/js/category_products.js') }}?v=8"></script>
+<script src="{{ asset('assets/js/products_v4.js') }}?v=18"></script>
+<script src="{{ asset('assets/js/category_products.js') }}?v=9"></script>
 @endpush

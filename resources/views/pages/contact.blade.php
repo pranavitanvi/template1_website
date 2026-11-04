@@ -275,8 +275,8 @@
             <p style="color: #666; max-width: 600px; margin: 0 auto 2rem; line-height: 1.8;">
                 {{ $consultation['subtitle'] ?? 'Meet with our master gemologists and stylists in-store or over video call to select or custom craft your jewellery.' }}
             </p>
-            <a href="{{ !empty($consultation['button']['url']) ? $consultation['button']['url'] : route('stores') }}" class="btn btn-primary" style="display: inline-block;">
-                {{ $consultation['button']['text'] ?? 'Explore Stores' }}
+            <a href="{{ !empty($consultation['button']['url']) ? $consultation['button']['url'] : '#storeContactForm' }}" class="btn btn-primary" style="display: inline-block;">
+                {{ $consultation['button']['text'] ?? 'Book Consultation' }}
             </a>
         </section>
     </div>

@@ -347,15 +347,28 @@ class PageController extends Controller
 
         $customer = session('customer');
         $token = session('customer_token');
-        if ($token) {
-            $fresh = CmsApiService::customerProfile($token);
-            if ($fresh['success'] && !empty($fresh['customer'])) {
-                $customer = $fresh['customer'];
+        $phone = $customer['phone'] ?? null;
+        $customerId = $customer['id'] ?? null;
+        $email = $customer['email'] ?? null;
+
+        // Refresh latest customer profile and address from ERP
+        if ($token || $phone || $customerId) {
+            $fresh = CmsApiService::customerProfile($token, $phone, $customerId);
+            if (!empty($fresh['success']) && !empty($fresh['customer'])) {
+                $customer = array_merge($customer, array_filter($fresh['customer'], fn($v) => !is_null($v) && $v !== ''));
                 session(['customer' => $customer]);
             }
         }
 
-        return view('pages.account', compact('customer'));
+        // Fetch customer orders using token, phone, or customer_id
+        $params = [];
+        if ($phone) $params['phone'] = $phone;
+        if ($customerId) $params['customer_id'] = $customerId;
+        if ($email) $params['email'] = $email;
+
+        $orders = CmsApiService::getCustomerOrders($token, $params);
+
+        return view('pages.account', compact('customer', 'orders'));
     }
 }
 

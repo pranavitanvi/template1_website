@@ -14,10 +14,10 @@
     </div>
 
     <!-- Header -->
-    <div style="text-align: center; margin-bottom: 3rem;">
-        <h1 style="font-family: var(--font-secondary); font-size: 3rem; margin-bottom: 1rem; text-transform: uppercase;">{{ $categoryInfo['title'] ?? 'Jewellery' }}</h1>
-        <p style="color: var(--text-secondary); font-size: 1.1rem; max-width: 600px; margin: 0 auto;">{{ $categoryInfo['tagline'] ?? 'Discover refined designs crafted for timeless elegance.' }}</p>
-        <div style="margin-top: 1rem; color: var(--text-secondary); font-size: 0.9rem;"><span id="product-count">0</span> Products</div>
+    <div style="text-align: center; margin-bottom: 2rem; margin-top: 1rem;">
+        <h1 style="font-family: var(--font-secondary); font-size: 1.85rem; margin-bottom: 0.6rem; text-transform: uppercase; letter-spacing: 0.05em;">{{ $categoryInfo['title'] ?? 'Jewellery' }}</h1>
+        <p style="color: var(--text-secondary); font-size: 1rem; max-width: 600px; margin: 0 auto;">{{ $categoryInfo['tagline'] ?? 'Discover refined designs crafted for timeless elegance.' }}</p>
+        <div style="margin-top: 0.75rem; color: var(--text-secondary); font-size: 0.85rem;"><span id="product-count">0</span> Products</div>
     </div>
 
     <!-- Horizontal Filter Bar -->
@@ -131,5 +131,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/js/category_products.js') }}?v=7"></script>
+<script src="{{ asset('assets/js/category_products.js') }}?v=9"></script>
 @endpush

@@ -203,6 +203,14 @@ Route::get('/checkout', [CartController::class, 'checkout'])->name('checkout');
 Route::get('/order-success', [CartController::class, 'orderSuccess'])->name('order-success');
 Route::get('/wishlist', [CartController::class, 'wishlist'])->name('wishlist');
 
+// Storefront Checkout & Order Placement APIs
+Route::post('/api/checkout/razorpay-init', [CartController::class, 'initiateRazorpay'])->name('api.storefront.checkout.razorpay-init');
+Route::post('/api/checkout/razorpay-verify', [CartController::class, 'verifyRazorpay'])->name('api.storefront.checkout.razorpay-verify');
+Route::post('/api/checkout/direct', [CartController::class, 'placeDirect'])->name('api.storefront.checkout.direct');
+Route::get('/api/orders/{orderNo}', [CartController::class, 'getOrderDetailsApi'])->name('api.storefront.order.details');
+Route::get('/api/customer/orders', [CartController::class, 'getCustomerOrdersApi'])->name('api.storefront.customer.orders');
+Route::post('/api/customer/orders/{orderNo}/cancel', [CartController::class, 'cancelOrderApi'])->name('api.storefront.customer.orders.cancel');
+
 // Editorial & Informational Pages
 Route::get('/about', [PageController::class, 'about'])->name('about');
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');
@@ -210,7 +218,7 @@ Route::post('/contact', [PageController::class, 'submitContact'])->name('contact
 Route::get('/collections', [PageController::class, 'collections'])->name('collections');
 Route::get('/craftsmanship', [PageController::class, 'craftsmanship'])->name('craftsmanship');
 Route::get('/customer-care', [PageController::class, 'customerCare'])->name('customer-care');
-Route::get('/stores', [PageController::class, 'stores'])->name('stores');
+Route::redirect('/stores', '/')->name('stores');
 Route::get('/faqs', [PageController::class, 'faqs'])->name('faqs');
 Route::get('/size-guide', [PageController::class, 'sizeGuide'])->name('size-guide');
 Route::get('/shipping', [PageController::class, 'shipping'])->name('shipping');

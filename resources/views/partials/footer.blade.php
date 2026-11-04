@@ -123,7 +123,6 @@
                 <ul class="footer-links">
                     <li><a href="{{ route('about') }}">Our Story</a></li>
                     <li><a href="{{ route('craftsmanship') }}">Craftsmanship</a></li>
-                    <li><a href="{{ route('stores') }}">Store Locator</a></li>
                 </ul>
                 
                 @if($newsletterEnabled)

@@ -159,44 +159,22 @@
         margin-top: 0.75rem;
     }
 
-    /* Quantity Control */
-    .qty-stepper {
+    /* Unique Piece Tag */
+    .cart-item-piece-tag {
         display: inline-flex;
         align-items: center;
-        border: 1px solid #ddd;
-        border-radius: 6px;
-        background: #fff;
-        overflow: hidden;
-    }
-
-    .qty-btn {
-        background: transparent;
-        border: none;
-        width: 32px;
-        height: 32px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        font-size: 1rem;
-        color: #444;
-        transition: background-color 0.2s, color 0.2s;
-    }
-
-    .qty-btn:hover {
-        background-color: #f5f2eb;
-        color: var(--accent-gold, #c0a062);
-    }
-
-    .qty-display {
-        min-width: 34px;
-        text-align: center;
-        font-size: 0.9rem;
+        gap: 5px;
+        background: #fbf8f2;
+        color: #b08d4b;
+        border: 1px solid rgba(192, 160, 98, 0.3);
+        border-radius: 20px;
+        padding: 4px 10px;
+        font-size: 0.72rem;
         font-weight: 600;
-        color: #222;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
     }
-
-    /* Action Buttons */
+/* Action Buttons */
     .cart-action-btn {
         background: none;
         border: none;
@@ -650,7 +628,7 @@
         if (!container) return;
 
         const currentCart = (typeof cart !== 'undefined' && Array.isArray(cart)) ? cart : (JSON.parse(localStorage.getItem('jewellery_cart')) || []);
-        const totalItemsCount = currentCart.reduce((acc, item) => acc + (parseInt(item.quantity, 10) || 1), 0);
+        const totalItemsCount = currentCart.length;
 
         if (countLabel) {
             countLabel.textContent = totalItemsCount > 0 
@@ -698,7 +676,7 @@
             const imgSrc = item.image 
                 ? (item.image.startsWith('http') || item.image.startsWith('/') ? item.image : '/' + item.image) 
                 : placeholder;
-            const itemLink = item.slug ? `/product/${item.slug}` : `/product-details?id=${item.id}`;
+            const itemLink = `/product-details?id=${item.id || item.product_id || item.itemId || ''}`;
 
             html += `
                 <div class="cart-card-item" id="cart-card-${keyId}">
@@ -719,15 +697,7 @@
 
                         <!-- Stepper and Actions -->
                         <div class="cart-item-controls">
-                            <div class="qty-stepper">
-                                <button type="button" class="qty-btn" onclick="updateCartQuantity('${keyId}', ${itemQty - 1})" aria-label="Decrease quantity">
-                                    <i class="ph ph-minus"></i>
-                                </button>
-                                <span class="qty-display">${itemQty}</span>
-                                <button type="button" class="qty-btn" onclick="updateCartQuantity('${keyId}', ${itemQty + 1})" aria-label="Increase quantity">
-                                    <i class="ph ph-plus"></i>
-                                </button>
-                            </div>
+                            <span class="cart-item-piece-tag"><i class="ph-fill ph-sketch-logo"></i> 1 Unique Piece</span>
 
                             <button type="button" class="cart-action-btn wishlist-save" onclick="if(typeof toggleWishlist === 'function') toggleWishlist(${item.id});" title="Save for Later">
                                 <i class="ph ph-heart"></i> Save for later
@@ -742,7 +712,7 @@
                     <!-- Price Box -->
                     <div class="cart-item-pricing">
                         <div class="cart-item-total-price">${formatPrice(itemTotal)}</div>
-                        ${itemQty > 1 ? `<div class="cart-item-unit-price">${formatPrice(itemPrice)} each</div>` : ''}
+                        
                     </div>
                 </div>
             `;
@@ -784,10 +754,61 @@
         }
     }
 
+    async function revalidateLocalCartItems() {
+        const currentCart = (typeof cart !== 'undefined' && Array.isArray(cart) && cart.length) 
+            ? cart 
+            : (JSON.parse(localStorage.getItem('jewellery_cart')) || []);
+        if (!currentCart.length) return;
+
+        let hasChanges = false;
+        await Promise.all(currentCart.map(async (item) => {
+            const pid = item.id || item.product_id;
+            if (!pid) return;
+            try {
+                const res = await fetch('/api/products/' + encodeURIComponent(pid) + '?_t=' + Date.now(), {
+                    cache: 'no-store',
+                    headers: { 'Accept': 'application/json', 'Cache-Control': 'no-cache' }
+                });
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    if (data && (data.is_sold_out || res.status === 404)) {
+                        if (!item.is_sold_out) {
+                            item.is_sold_out = true;
+                            item.availability = 'sold_out';
+                            hasChanges = true;
+                        }
+                    }
+                } else {
+                    const json = await res.json();
+                    const prod = json.data || json;
+                    if (prod && (prod.is_sold_out || prod.availability === 'sold_out' || prod.availability === 'out_of_stock')) {
+                        if (!item.is_sold_out) {
+                            item.is_sold_out = true;
+                            item.availability = 'sold_out';
+                            hasChanges = true;
+                        }
+                    }
+                }
+            } catch (e) {}
+        }));
+
+        if (hasChanges) {
+            localStorage.setItem('jewellery_cart', JSON.stringify(currentCart));
+            if (typeof cart !== 'undefined' && Array.isArray(cart)) {
+                cart = currentCart;
+            }
+            renderCartPage();
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         renderCartPage();
+        revalidateLocalCartItems();
         if (typeof fetchServerCart === 'function') {
-            fetchServerCart().then(() => renderCartPage());
+            fetchServerCart().then(() => {
+                revalidateLocalCartItems();
+                renderCartPage();
+            });
         }
     });
 </script>

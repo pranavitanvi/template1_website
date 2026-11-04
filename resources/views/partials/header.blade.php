@@ -17,7 +17,7 @@
                 <i class="ph ph-list"></i>
             </button>
             
-            <a href="{{ route('home') }}" class="brand-logo" style="display: flex; align-items: center;">
+            <a href="{{ route('home') }}" class="brand-logo" style="display: flex; align-items: center; white-space: nowrap; flex-shrink: 0;">
                 @php
                     $logoUrl = $cmsHeader['logo_url'] ?? ($cmsHeader['store_logo_url'] ?? null);
                     $storeName = $cmsHeader['store_name'] ?? ($cmsHeader['brand_name'] ?? 'AURA');

@@ -178,10 +178,18 @@ async function addToCart(productIdOrObj, quantity = 1, sourceEl) {
     let productId = (typeof productIdOrObj === 'object' && productIdOrObj !== null) ? (productIdOrObj.id || productIdOrObj.product_id) : productIdOrObj;
     let productObj = (typeof productIdOrObj === 'object' && productIdOrObj !== null) ? productIdOrObj : null;
     
-    quantity = parseInt(quantity, 10) || 1;
+    // Each fine jewellery piece is unique: quantity is always strictly 1
+    quantity = 1;
     if (!productId) {
         console.error('Invalid product ID for addToCart');
         return;
+    }
+
+    // Check if product is already in the cart: cannot add duplicate piece
+    const alreadyInCart = cart.find(item => (item.id == productId || item.product_id == productId));
+    if (alreadyInCart) {
+        showToast(`<strong>${alreadyInCart.name || 'This piece'}</strong> is already in your shopping bag!`, 'cart');
+        return false;
     }
 
     // Restrict adding to cart until customer is logged in
@@ -190,7 +198,7 @@ async function addToCart(productIdOrObj, quantity = 1, sourceEl) {
         try {
             sessionStorage.setItem('pending_cart_add', JSON.stringify({
                 id: productId,
-                quantity: quantity,
+                quantity: 1,
                 product: productObj
             }));
         } catch (e) {}
@@ -216,7 +224,7 @@ async function addToCart(productIdOrObj, quantity = 1, sourceEl) {
             },
             body: JSON.stringify({
                 product_id: parseInt(productId, 10),
-                quantity: quantity,
+                quantity: 1,
                 session_id: sid
             })
         });
@@ -239,6 +247,11 @@ async function addToCart(productIdOrObj, quantity = 1, sourceEl) {
             return;
         }
 
+        if (result && result.already_in_cart) {
+            showToast(`This unique piece is already in your shopping bag!`, 'cart');
+            return;
+        }
+
         if (result && (result.success || result.data)) {
             if (result.session_id) {
                 cartSessionId = result.session_id;
@@ -252,7 +265,7 @@ async function addToCart(productIdOrObj, quantity = 1, sourceEl) {
                     name: item.name,
                     category: item.category,
                     price: Number(item.unit_price || item.price || 0),
-                    quantity: Number(item.quantity || 1),
+                    quantity: 1,
                     image: item.image,
                     slug: item.slug,
                     is_sold_out: Boolean(item.is_sold_out || item.availability === 'sold_out' || item.availability === 'out_of_stock'),
@@ -288,14 +301,17 @@ async function addToCart(productIdOrObj, quantity = 1, sourceEl) {
 
     const existingIndex = cart.findIndex(item => item.id == productId);
     if (existingIndex > -1) {
-        cart[existingIndex].quantity += quantity;
+        cart[existingIndex].quantity = 1;
+        saveCartLocally();
+        showToast(`<strong>${cart[existingIndex].name || 'This piece'}</strong> is already in your shopping bag!`, 'cart');
+        return;
     } else if (product) {
         cart.push({
             id: product.id,
             name: product.name,
             category: product.category,
             price: Number(product.price || 0),
-            quantity: quantity,
+            quantity: 1,
             image: product.image,
             slug: product.slug
         });
@@ -305,7 +321,7 @@ async function addToCart(productIdOrObj, quantity = 1, sourceEl) {
             name: 'Item #' + productId,
             category: '',
             price: 0,
-            quantity: quantity,
+            quantity: 1,
             image: '/assets/images/placeholders/default.jpg'
         });
     }
@@ -345,30 +361,36 @@ async function updateCartQuantity(productIdOrItemId, newQuantity) {
         return removeFromCart(productIdOrItemId);
     }
 
+    // Strict fine jewellery rule: Each unique piece quantity is always strictly 1
     const item = cart.find(i => i.itemId == productIdOrItemId || i.id == productIdOrItemId);
     if (item) {
-        item.quantity = newQuantity;
+        item.quantity = 1;
         saveCartLocally();
         if (typeof renderCartPage === 'function') renderCartPage();
     }
+}
 
-    const targetId = (item && item.itemId) ? item.itemId : productIdOrItemId;
-    try {
-        const sid = getCartSessionId();
-        await fetch(`/api/cart/${targetId}`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-Cart-Session': sid
-            },
-            body: JSON.stringify({
-                quantity: newQuantity,
-                session_id: sid
-            })
-        });
-    } catch (err) {
-        console.warn('API updateCartQuantity failed:', err);
+/* ---- Sanitize Cart: Ensure each product is unique with qty = 1 ---- */
+function sanitizeCart() {
+    let changed = false;
+    const seen = new Set();
+    const newCart = [];
+    for (const item of cart) {
+        const id = String(item.id || item.product_id || item.itemId);
+        if (!seen.has(id)) {
+            seen.add(id);
+            if (item.quantity !== 1) {
+                item.quantity = 1;
+                changed = true;
+            }
+            newCart.push(item);
+        } else {
+            changed = true;
+        }
+    }
+    if (changed) {
+        cart = newCart;
+        saveCartLocally();
     }
 }
 
@@ -423,9 +445,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    sanitizeCart();
     updateCartCount();
     if (window.IS_CUSTOMER_LOGGED_IN) {
-        fetchServerCart();
+        fetchServerCart().then(() => sanitizeCart());
     }
 
     // Automatically resume pending add-to-bag after customer completes login

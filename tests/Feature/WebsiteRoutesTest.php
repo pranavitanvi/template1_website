@@ -31,7 +31,6 @@ class WebsiteRoutesTest extends TestCase
             '/collections',
             '/craftsmanship',
             '/customer-care',
-            '/stores',
             '/faqs',
             '/size-guide',
             '/shipping',
