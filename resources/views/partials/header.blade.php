@@ -20,7 +20,7 @@
             <a href="{{ route('home') }}" class="brand-logo" style="display: flex; align-items: center; white-space: nowrap; flex-shrink: 0;">
                 @php
                     $logoUrl = $cmsHeader['logo_url'] ?? ($cmsHeader['store_logo_url'] ?? null);
-                    $storeName = $cmsHeader['store_name'] ?? ($cmsHeader['brand_name'] ?? 'AURA');
+                    $storeName = ($cmsHeader['brand_name'] ?? 'AURA');
                 @endphp
                 @if(!empty($logoUrl))
                     <img src="{{ $logoUrl }}" alt="{{ $storeName }}" style="max-height: 38px; width: auto; object-fit: contain;">

@@ -105,14 +105,21 @@
     text-align: center;
   }
 
-  .grid {
+  .grid:not(.responsive-product-grid):not(#shop-product-grid):not(#featured-products):not(#wishlist-grid):not(#new-arrivals-page-grid):not(#bridal-heirloom-grid) {
     grid-template-columns: 1fr;
   }
 
-  /* Keep product grid 2 columns on mobile if possible, but 1 column for large cards */
+  /* Keep product grid 2 columns on mobile */
+  .responsive-product-grid,
+  .grid.responsive-product-grid,
+  #shop-product-grid,
+  #featured-products,
+  #wishlist-grid,
+  #new-arrivals-page-grid,
+  #bridal-heirloom-grid,
   .grid-products-mobile-2 {
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-sm);
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
   }
 
   .btn {
