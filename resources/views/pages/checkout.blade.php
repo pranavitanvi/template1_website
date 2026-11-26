@@ -1169,7 +1169,7 @@
     async function placeOrder(e) {
         e.preventDefault();
         const submitBtn = document.getElementById('btn-submit-order');
-        const cart = JSON.parse(localStorage.getItem("jewellery_cart") || "[]");
+        let cart = JSON.parse(localStorage.getItem("jewellery_cart") || "[]");
 
         if (cart.length === 0) {
             alert("Your shopping bag is empty!");
@@ -1304,7 +1304,8 @@
                                         body: JSON.stringify({})
                                     }).catch(() => {});
                                 }
-                                if (typeof cart !== 'undefined') { cart = []; }
+                                cart = [];
+                                try { if (typeof window.cart !== 'undefined') { window.cart = []; } } catch (e) {}
                                 if (typeof updateCartCount === 'function') { updateCartCount(); }
 
                                 showProcessing("Order Confirmed!", "Redirecting to your order confirmation receipt...");
@@ -1375,7 +1376,8 @@
                             body: JSON.stringify({})
                         }).catch(() => {});
                     }
-                    if (typeof cart !== 'undefined') { cart = []; }
+                    cart = [];
+                    try { if (typeof window.cart !== 'undefined') { window.cart = []; } } catch (e) {}
                     if (typeof updateCartCount === 'function') { updateCartCount(); }
 
                     showProcessing("Order Confirmed!", "Thank you for shopping with AURA.");
